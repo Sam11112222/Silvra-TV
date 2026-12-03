@@ -193,6 +193,7 @@ class RemoteServer(private val app: Context, private val pairing: RemotePairing,
             method == "Application.GetProperties" -> appProperties(p)
             method == "Application.SetVolume" -> setVolume(p)
             method == "Application.SetMute" -> setMute(p)
+            method == "Input.SendText" -> sendText(p)
             method.startsWith("Input.") -> input(method)
             method.startsWith("Player.") -> player(method, p)
             else -> throw RpcException(Rpc.METHOD_NOT_FOUND, "Method not found: $method")
@@ -358,6 +359,28 @@ class RemoteServer(private val app: Context, private val pairing: RemotePairing,
         muted = target
         broadcast("Application.OnVolumeChanged", JSONObject().put("volume", volumePercent()).put("muted", muted))
         return muted
+    }
+
+    /**
+     * Input.SendText: writes the phone's text into the TV text field that has focus (browse or edit state, no OK
+     * needed), commits it with the field's own save action and confirms on screen. Result:
+     * `{ "filled": true, "saved": bool, "field": "<label>" }`; `-32010` when no text field has focus.
+     */
+    private fun sendText(p: JSONObject): Any {
+        if (!p.has("text")) throw RpcException(Rpc.INVALID_PARAMS, "text is required")
+        val text = p.optString("text").trimEnd('\r', '\n')
+        if (text.length > Rpc.MAX_SEND_TEXT) throw RpcException(Rpc.INVALID_PARAMS, "text is too long")
+        return onMain {
+            if (RemoteForeground.get() == null) throw RpcException(Rpc.APP_NOT_FOREGROUND, "Silvra TV is not on screen")
+            val field = xyz.sam1112220.silvra.tv.ui.TvInputFocus.current
+            if (field == null) {
+                android.widget.Toast.makeText(app, R.string.input_no_focus, android.widget.Toast.LENGTH_SHORT).show()
+                throw RpcException(Rpc.NO_INPUT_FOCUSED, "No text field has focus")
+            }
+            val saved = field.fill(text)
+            android.widget.Toast.makeText(app, if (saved) R.string.input_filled_saved else R.string.input_filled, android.widget.Toast.LENGTH_SHORT).show()
+            JSONObject().put("filled", true).put("saved", saved).put("field", field.label)
+        }
     }
 
     private fun input(method: String): Any {

@@ -97,7 +97,17 @@ fun CloudflareScreen() {
         item(key = "manual") {
             GlassSection(stringResource(R.string.cf_manual)) {
                 Column(Modifier.padding(horizontal = 14.dp)) {
-                    TvTextField(stringResource(R.string.cf_manual), manual, { manual = it }, hint = stringResource(R.string.cf_manual_hint))
+                    TvTextField(stringResource(R.string.cf_manual), manual, { manual = it }, hint = stringResource(R.string.cf_manual_hint), toastOnCommit = false,
+                        onCommit = { text ->
+                            if (text.isNotBlank()) {
+                                val ip = IpLiteral.normalize(text)
+                                message = if (ip == null) c.getString(R.string.cf_invalid_ip) else {
+                                    CloudflareIp.select(ip)
+                                    manual = ""
+                                    c.getString(R.string.cf_applied, ip)
+                                }
+                            }
+                        })
                     ButtonRow {
                         GlassButton(stringResource(R.string.cf_apply), onClick = {
                             val ip = IpLiteral.normalize(manual)
@@ -127,10 +137,12 @@ fun CloudflareScreen() {
                 ToggleRow(stringResource(R.string.cf_builtin), settings.builtInRanges, { on -> CloudflareIp.update { it.copy(builtInRanges = on) } }, stringResource(R.string.cf_builtin_note))
                 ToggleRow(stringResource(R.string.cf_speed_test), settings.speedTest, { on -> CloudflareIp.update { it.copy(speedTest = on) } }, stringResource(R.string.cf_speed_test_note))
                 Column(Modifier.padding(horizontal = 14.dp)) {
-                    TvTextField(stringResource(R.string.cf_custom), custom, { custom = it }, hint = stringResource(R.string.cf_custom_hint))
+                    TvTextField(stringResource(R.string.cf_custom), custom, { custom = it }, hint = stringResource(R.string.cf_custom_hint),
+                        onCommit = { text -> CloudflareIp.update { it.copy(customCandidates = text) } })
                     val parsed = remember(custom) { CloudflareRanges.parseList(custom) }
                     if (custom.isNotBlank()) Note(stringResource(R.string.cf_custom_count, parsed.ips.size, parsed.cidrs.size))
-                    TvTextField(stringResource(R.string.cf_import_url), importUrl, { importUrl = it }, hint = "https://…/ips.txt")
+                    TvTextField(stringResource(R.string.cf_import_url), importUrl, { importUrl = it }, hint = "https://…/ips.txt",
+                        onCommit = { text -> CloudflareIp.update { it.copy(importUrl = text.trim()) } })
                     ButtonRow {
                         GlassButton(stringResource(R.string.cf_import), enabled = !importing && !scan.running && importUrl.isNotBlank(), onClick = {
                             importing = true

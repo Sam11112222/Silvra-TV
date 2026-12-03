@@ -200,4 +200,10 @@
     <string name="update_err_wrong_package">下载的文件不是本应用的更新包。</string>
     <string name="update_err_not_newer">下载的安装包版本号（versionCode）不高于已安装版本，系统无法安装。</string>
     <string name="update_err_install">无法打开系统安装程序。</string>
+    <string name="input_press_ok">按确认键编辑</string>
+    <string name="input_editing">编辑中 · 完成后按返回键</string>
+    <string name="input_editing_save">编辑中 · 按返回键保存</string>
+    <string name="input_filled_saved">已填入并保存</string>
+    <string name="input_filled">已填入</string>
+    <string name="input_no_focus">请先将光标移动到输入框</string>
 </resources>

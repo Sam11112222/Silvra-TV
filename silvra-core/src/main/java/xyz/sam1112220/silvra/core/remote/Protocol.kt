@@ -25,6 +25,10 @@ object Rpc {
     const val STREAM_FAILED = -32007
     const val BUSY = -32008
     const val RATE_LIMITED = -32009
+    /** Input.SendText while no text field on the TV has focus. */
+    const val NO_INPUT_FOCUSED = -32010
+    /** Longest text Input.SendText accepts (API keys, URLs, passwords, a line of Chinese text). */
+    const val MAX_SEND_TEXT = 4096
 
     /** Methods a phone may call without a pairing token. */
     val UNAUTHENTICATED = setOf("JSONRPC.Ping", "JSONRPC.Version", "Silvra.GetInfo", "Silvra.Pair", "Silvra.Auth")

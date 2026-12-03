@@ -200,4 +200,10 @@
     <string name="update_err_wrong_package">The downloaded file is not an update for this app.</string>
     <string name="update_err_not_newer">The downloaded package does not have a higher version code than the installed app, so Android cannot install it.</string>
     <string name="update_err_install">The system installer could not be opened.</string>
+    <string name="input_press_ok">Press OK to edit</string>
+    <string name="input_editing">Editing · press Back when done</string>
+    <string name="input_editing_save">Editing · press Back to save</string>
+    <string name="input_filled_saved">Filled in from the phone and saved</string>
+    <string name="input_filled">Filled in from the phone</string>
+    <string name="input_no_focus">Move the cursor to a text field first</string>
 </resources>

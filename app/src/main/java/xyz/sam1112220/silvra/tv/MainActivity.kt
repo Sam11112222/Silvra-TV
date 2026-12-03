@@ -218,67 +218,99 @@ private fun MainScreen(tab: Int, setTab: (Int) -> Unit, push: (Screen) -> Unit, 
         }
         // Home paints its own layered scrims over the full-screen artwork; the other tabs get a soft top fade.
         if (tab != 0) Box(Modifier.fillMaxWidth().height(NavSpace).background(Brush.verticalGradient(listOf(Charcoal.copy(alpha = 0.92f), Color.Transparent))))
-        Box(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 22.dp)) {
-            Text(stringResource(R.string.app_name), Modifier.align(Alignment.CenterStart), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold, color = Color.White, letterSpacing = 0.5.sp)
-            // Frosted pill navigation, centred. D-pad Up from content always enters on the active tab (never switches
-            // tabs by landing on a neighbour); Down leaves to the content below.
+        // Three slots: logo (left), glass navigation (measured first, centred), status (right). The side slots share
+        // what is left, so the navigation can never slide over the 银映 TV logo.
+        Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    color = Color.White, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Clip)
+            }
+            // D-pad Up from content always enters on the active tab (never switches tabs by landing on a neighbour).
             Box(
-                Modifier.align(Alignment.Center)
+                Modifier.padding(horizontal = 24.dp)
                     .focusProperties { enter = { tabFocus[tab] } }
                     .focusGroup()
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x1AFFFFFF))))
-                    .border(BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.08f)))), RoundedCornerShape(50))
+                    .liquidGlassTrack()
                     .padding(5.dp),
             ) {
                 TabRow(
                     selectedTabIndex = tab,
                     containerColor = Color.Transparent,
                     separator = { Spacer(Modifier.width(2.dp)) },
-                    indicator = { positions, rowFocused -> positions.getOrNull(tab)?.let { NavIndicator(it, rowFocused) } },
+                    indicator = { positions, rowFocused -> positions.getOrNull(tab)?.let { GlassLens(it, rowFocused) } },
                 ) {
                     tabs.forEachIndexed { i, res ->
+                        // Light text on translucent glass at all times: white when active / focused, 60 % white otherwise.
                         Tab(selected = tab == i, onFocus = { setTab(i) }, modifier = Modifier.focusRequester(tabFocus[i]),
-                            colors = TabDefaults.pillIndicatorTabColors(contentColor = Mist, selectedContentColor = Color.White,
-                                focusedContentColor = Ink, focusedSelectedContentColor = Ink)) {
-                            Text(stringResource(res), Modifier.padding(horizontal = 18.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                            colors = TabDefaults.pillIndicatorTabColors(contentColor = NavInactive, selectedContentColor = Color.White,
+                                focusedContentColor = Color.White, focusedSelectedContentColor = Color.White)) {
+                            Text(stringResource(res), Modifier.padding(horizontal = 18.dp, vertical = 8.dp), fontSize = 16.sp,
+                                fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Medium)
                         }
                     }
                 }
             }
-            AnimatedVisibility(state.scanning, Modifier.align(Alignment.CenterEnd), enter = fadeIn(tween(300)), exit = fadeOut(tween(600))) {
-                Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF))
-                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), RoundedCornerShape(50))
-                    .padding(start = 14.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.scanning), color = Silver, fontSize = 13.sp, maxLines = 1)
-                    Spacer(Modifier.width(8.dp))
-                    Spinner(Modifier.size(14.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                androidx.compose.animation.AnimatedVisibility(visible = state.scanning, enter = fadeIn(tween(300)), exit = fadeOut(tween(600))) {
+                    Row(Modifier.liquidGlassTrack().padding(start = 14.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.scanning), color = Silver, fontSize = 13.sp, maxLines = 1)
+                        Spacer(Modifier.width(8.dp))
+                        Spinner(Modifier.size(14.dp))
+                    }
                 }
             }
         }
     }
 }
 
-/** Active-tab pill: slides with a spring, bright when the bar has focus, a soft glowing veil otherwise. */
+/** Inactive navigation labels: clean muted translucent white. */
+private val NavInactive = Color.White.copy(alpha = 0.60f)
+
+/**
+ * Liquid Glass track: deep dark translucent capsule (rgba(20, 24, 34, 0.5)) with a faint frosted top lift and a hairline
+ * specular border (rgba(255, 255, 255, 0.14)). Compose on Android has no backdrop blur, so translucency is the frost on
+ * every Android version.
+ */
+private fun Modifier.liquidGlassTrack(): Modifier = clip(RoundedCornerShape(50))
+    .background(Color(0x80141822))
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Transparent)))
+    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), RoundedCornerShape(50))
+
+/**
+ * The sliding glass lens. It is drawn (not laid out) inside the indicator slot, from the selected tab's own bounds:
+ * the slot stretches its child, which is what turned the old pill into a white block over every tab to its right.
+ * Left edge and width glide with a spring; the lens is a translucent white capsule (0.24 → 0.16 vertical gradient,
+ * a touch brighter while the bar has focus), a top specular sheen fading downwards, a crisp 1 dp top-lit rim and a
+ * faint inner highlight. Never opaque, so the white label on it stays sharp.
+ */
 @Composable
-private fun NavIndicator(rect: androidx.compose.ui.unit.DpRect, rowFocused: Boolean) {
-    val x by animateDpAsState(rect.left, spring(dampingRatio = 0.8f, stiffness = 500f), label = "navX")
-    val w by animateDpAsState(rect.right - rect.left, spring(dampingRatio = 0.8f, stiffness = 500f), label = "navW")
-    val bright by animateFloatAsState(if (rowFocused) 1f else 0f, tween(200), label = "navLight")
-    val fill = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.94f), bright)
-    Box(
-        Modifier.offset(x = x, y = rect.top).width(w).height(rect.bottom - rect.top)
-            .drawBehind {
-                val r = size.height / 2
-                for (k in 1..5) {
-                    val g = 2.dp.toPx() * k
-                    drawRoundRect(Color.White.copy(alpha = (0.05f + 0.05f * bright) * (1f - k / 6f)), topLeft = Offset(-g, -g),
-                        size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g))
-                }
-            }
-            .clip(RoundedCornerShape(50)).background(fill),
-    )
+private fun GlassLens(rect: androidx.compose.ui.unit.DpRect, rowFocused: Boolean) {
+    val glide = spring<androidx.compose.ui.unit.Dp>(dampingRatio = 0.78f, stiffness = 380f)
+    val left by animateDpAsState(rect.left, glide, label = "lensX")
+    val width by animateDpAsState(rect.right - rect.left, glide, label = "lensW")
+    val lift by animateFloatAsState(if (rowFocused) 1f else 0f, tween(220), label = "lensLift")
+    Box(Modifier.fillMaxSize().drawBehind {
+        val l = left.toPx()
+        val w = width.toPx()
+        val t = rect.top.toPx()
+        val h = (rect.bottom - rect.top).toPx()
+        if (w <= 0f || h <= 0f) return@drawBehind
+        val r = androidx.compose.ui.geometry.CornerRadius(h / 2)
+        val at = Offset(l, t)
+        val sz = androidx.compose.ui.geometry.Size(w, h)
+        val boost = 0.04f * lift
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f + boost), Color.White.copy(alpha = 0.16f + boost)), startY = t, endY = t + h),
+            topLeft = at, size = sz, cornerRadius = r)
+        drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.55f to Color.Transparent, startY = t, endY = t + h),
+            topLeft = at, size = sz, cornerRadius = r)
+        val rim = 1.dp.toPx()
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.60f + 0.2f * lift), Color.White.copy(alpha = 0.10f)), startY = t, endY = t + h),
+            topLeft = Offset(l + rim / 2, t + rim / 2), size = androidx.compose.ui.geometry.Size(w - rim, h - rim),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2 - rim / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(rim))
+        val inset = 2.dp.toPx()
+        drawRoundRect(Color.White.copy(alpha = 0.08f), topLeft = Offset(l + inset, t + inset), size = androidx.compose.ui.geometry.Size(w - 2 * inset, h - 2 * inset),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2 - inset), style = androidx.compose.ui.graphics.drawscope.Stroke(rim))
+    })
 }
 
 /** Small dotted activity spinner for the scan status pill. */

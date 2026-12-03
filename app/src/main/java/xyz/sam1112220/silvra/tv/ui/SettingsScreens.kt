@@ -213,7 +213,10 @@ fun SettingsScreen(openCloudflare: () -> Unit) {
             GlassSection(stringResource(R.string.poster_api_title)) {
                 ToggleRow(stringResource(R.string.toggle_poster_api), on(Features.POSTER_API), { flip(Features.POSTER_API, it) }, stringResource(R.string.poster_api_note))
                 Column(Modifier.padding(horizontal = 14.dp)) {
-                    TvTextField(stringResource(R.string.tmdb_key), key, { key = it })
+                    TvTextField(stringResource(R.string.tmdb_key), key, { key = it }, onCommit = { k ->
+                        Features.setTmdbKey(c, k)
+                        if (Features.isOn(c, Features.POSTER_API)) Library.rescan()
+                    })
                     ButtonRow {
                         GlassButton(stringResource(R.string.save), onClick = {
                             Features.setTmdbKey(c, key)

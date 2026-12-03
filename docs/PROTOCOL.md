@@ -401,6 +401,22 @@ Volume maps to the TV's media stream volume (`AudioManager.STREAM_MUSIC`, scaled
 `Input.Up`, `Input.Down`, `Input.Left`, `Input.Right`, `Input.Select`, `Input.Back`, `Input.Home`, `Input.ContextMenu`, `Input.Info` — no params, result `"OK"`.
 The TV dispatches the matching `KeyEvent` (DPAD_UP/DOWN/LEFT/RIGHT/CENTER, BACK, MENU, INFO) to its own foreground activity; `Input.Home` returns to the Silvra poster wall. Android does not allow apps to inject keys into other apps, so when Silvra TV is not in the foreground these return `-32005`.
 
+#### Text from the phone keyboard (`Input.SendText`, Kodi-compatible name)
+
+```json
+{"jsonrpc": "2.0", "id": 42, "method": "Input.SendText", "params": {"text": "<UTF-8 text>", "done": true}}
+```
+
+- `text` (required): any UTF-8 string up to **4096 characters** — API keys, URLs, passwords, Chinese text. Trailing
+  `\r` / `\n` are dropped. The phone sends it once, when the user taps 发送 (never keystroke by keystroke).
+- `done`: always `true` (the TV commits immediately); kept for Kodi compatibility.
+- The TV writes the text into the text field that currently has focus — in browse state or edit state, the user does
+  not press OK first — replacing its content, ends edit mode, runs that field's own save (exactly like its Save
+  action) and shows a toast: 已填入并保存 (saved) or 已填入 (a field of a larger form, kept for the form's own save).
+- Result: `{ "filled": true, "saved": true | false, "field": "<field label>" }`.
+- Errors: `-32010` `NO_INPUT_FOCUSED` when no text field has focus (the TV shows 请先将光标移动到输入框),
+  `-32005` when the Silvra TV app is not on screen, `-32602` when `text` is missing or too long. Requires pairing.
+
 ### 2.7 Live state sync (server → client notifications, WebSocket)
 
 | Notification | `params.data` |
@@ -433,6 +449,7 @@ Standard JSON-RPC: `-32700` parse error, `-32600` invalid request, `-32601` meth
 | `-32007` | `STREAM_FAILED` | TV could not open the stream (network, 403/429 from AList, codec) | Friendly reason from `error.data.reason` |
 | `-32008` | `BUSY` | Another command is still opening a stream | Retries once after 1 s |
 | `-32009` | `RATE_LIMITED` | Pairing locked after 5 wrong codes | "Try again in a minute" |
+| `-32010` | `NO_INPUT_FOCUSED` | `Input.SendText` while no text field on the TV has focus | "Move the cursor to a text field on the TV first" |
 
 `error.data` MAY carry `{ "reason": "<short English text>", "toggle": "<toggle id>" }`. The phone localizes from `code`, not from `reason`.
 

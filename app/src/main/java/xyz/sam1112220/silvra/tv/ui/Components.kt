@@ -377,30 +377,6 @@ fun ActionRow(title: String, subtitle: String? = null, selected: Boolean = false
         scale = ListItemDefaults.scale(focusedScale = 1.02f), modifier = Modifier.fillMaxWidth())
 }
 
-/** Text field that works with the remote: focus shows a bright edge, OK opens the on-screen keyboard. */
-@Composable
-fun TvTextField(label: String, value: String, onChange: (String) -> Unit, password: Boolean = false, hint: String? = null) {
-    var focused by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Mist)
-        Box(
-            Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (focused) GlassStrong else Glass)
-                .border(BorderStroke(if (focused) 2.dp else 1.dp, if (focused) Silver else GlassEdge), RoundedCornerShape(12.dp))
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        ) {
-            if (value.isEmpty() && hint != null) Text(hint, color = Mist.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyLarge)
-            BasicTextField(
-                value = value, onValueChange = onChange, singleLine = true,
-                textStyle = TextStyle(color = Silver, fontSize = 18.sp),
-                cursorBrush = SolidColor(Accent),
-                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else KeyboardType.Text),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            )
-        }
-    }
-}
-
 @Composable
 fun ButtonRow(content: @Composable () -> Unit) {
     Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { content() }

@@ -16,8 +16,8 @@ val hasReleaseKey = !releaseSigning.getProperty("storeFile").isNullOrBlank()
 
 // App version: bump both for every GitHub Release (the updater compares the tag with versionName; Android needs a
 // higher versionCode to install over the old app).
-val appVersionName = "1.0.0"
-val appVersionCode = 1
+val appVersionName = "1.0.1"
+val appVersionCode = 2
 
 // APK file name: Silvra-TV-Modern-v<version>-release.apk (upload it as the GitHub Release asset).
 base { archivesName.set("Silvra-TV-Modern-v$appVersionName") }

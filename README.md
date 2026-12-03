@@ -1,117 +1,88 @@
-# Silvra TV (银映 TV)
+# 银映 TV（Silvra TV）
 
-Android TV app for Android 9.0+ (minSdk 28). Package `xyz.sam1112220.silvra.tv`. Latest APK:
-[Releases](https://github.com/Sam11112222/Silvra-TV/releases/latest).
+**简体中文** | [English](README.en.md)
 
-`silvra-core/` is the shared Kotlin library (SMB / AList access, scanning, config file, players, remote protocol,
-updater). The same module lives in the Silvra and Silvra-TV repositories; keep the two copies in sync when changing it.
+适用于 Android 9.0 及以上（minSdk 28）的 Android TV 应用，包名 `xyz.sam1112220.silvra.tv`。最新安装包：
+[Releases](https://github.com/Sam11112222/Silvra-TV/releases/latest)。
 
-## What it does
+`silvra-core/` 是共享的 Kotlin 库（SMB / AList 访问、扫描、配置文件、播放器、遥控协议、应用内更新）。同一模块也存在于 Silvra 仓库中，修改时请保持两份一致。
 
-- Home (tvOS / VidHub style): the focused title's artwork fills the screen under layered scrims, its full overview
-  (title, year · rating · genre · type, 4K / Dolby Vision / Atmos / 5.1 badges, 4-line synopsis) sits above one
-  poster shelf with every movie and show — last watched first, then by watch history, then newest added. OK plays at
-  once (resume point / last or first episode); long-press OK or Menu opens the detail and episode page; ▲ goes to
-  the frosted navigation bar, ▼ back to the same poster.
-- Libraries: SMB shares, and AList servers while the AList toggle is on. **Read only**: posters come from the folder
-  (`poster.jpg`, `folder.jpg`, `<name>-poster.jpg`…), widescreen art from `fanart.jpg` / `backdrop.jpg` /
-  `<name>-fanart.jpg` (the poster, blurred, when there is none), else a placeholder; nothing is ever written to SMB or AList.
-- Each folder is its own programme (no cross-folder grouping); unknown files show their raw file name.
-- Settings: movie poster API (with the "Read directory config" toggle), feature and compatibility toggles, About.
+## 功能
 
-## Toggles (all OFF after installing)
+- 首页（tvOS / VidHub 风格）：当前选中影片的背景图铺满全屏，并叠加多层渐变；完整简介（标题、年份 · 评分 · 类型 · 种类、4K / Dolby Vision / Atmos / 5.1 标签、3–4 行剧情简介）居中显示在单行海报之上。海报行包含所有电影和剧集：上次观看的排在最前，其次按观看记录，再按最新添加。按确认键立即播放（从上次位置继续 / 上次或第一集）；长按确认键或按菜单键进入详情与选集页；▲ 移到半透明导航栏，▼ 回到原来的海报。
+- 媒体库：SMB 共享，开启 AList 开关后也可使用 AList 服务器。**只读**：海报来自文件夹（`poster.jpg`、`folder.jpg`、`<名称>-poster.jpg` 等），宽幅背景图来自 `fanart.jpg` / `backdrop.jpg` / `<名称>-fanart.jpg`（没有时在右侧清晰显示海报），否则显示占位图；绝不向 SMB 或 AList 写入任何内容。
+- 每个文件夹都是一个独立节目（不跨文件夹合并）；无法识别的文件显示原始文件名。
+- 设置：影片海报 API（含「读取目录配置」开关）、功能与兼容性开关、关于。
 
-Poster API (text info only) · Read directory config · AList server · Phone remote control · FFmpeg software audio
-decoding · Forced software video decoding · Audio passthrough. A toggle that is off starts nothing: no remote server,
-mDNS or foreground service, no AList client, no TMDB calls, no FFmpeg extension classes, no LibVLC native libraries.
+## 开关（安装后全部关闭）
 
-## Playback
+海报 API（仅文字信息）· 读取目录配置 · AList 服务器 · 手机遥控 · FFmpeg 软件音频解码 · 强制软件视频解码 · 音频直通。关闭的开关不会启动任何东西：没有遥控服务器、mDNS 或前台服务，没有 AList 客户端，不调用 TMDB，不加载 FFmpeg 扩展类，也不加载 LibVLC 原生库。
 
-- Media3 1.3.1 with hardware video. With FFmpeg audio on, `org.jellyfin.media3:media3-ffmpeg-decoder:1.3.1+2`
-  (`EXTENSION_RENDERER_MODE_ON`) decodes DTS, DTS-HD MA, TrueHD, AC3, E-AC3, MLP, FLAC, Opus to PCM. Checked from the
-  AAR: decoders `dca`, `truehd`, `mlp`, `ac3`, `eac3`, `flac`, `opus` present, minSdk 21. Its video renderer is an
-  experimental stub in this version, so:
-- Software video (MPEG-2, VC-1, Hi10P…): `org.videolan.android:libvlc-all:3.6.5`, used when forced, or automatically
-  at the same position when the TV has no hardware decoder and a software toggle is on.
-- 5.1/7.1 → stereo: matrix downmix with dialogue boost, loudness leveller and soft limiter (`StereoDownmixProcessor`).
-  Passthrough sends bitstreams to the receiver when it supports them.
-- Live audio and subtitle switching; external subtitles pushed from the phone.
+## 播放
 
-Not yet verified on a real TV: run the codec sample matrix (PROJECT_SPEC §8.5).
+- Media3 1.3.1，视频硬件解码。开启 FFmpeg 音频后，`org.jellyfin.media3:media3-ffmpeg-decoder:1.3.1+2`（`EXTENSION_RENDERER_MODE_ON`）将 DTS、DTS-HD MA、TrueHD、AC3、E-AC3、MLP、FLAC、Opus 解码为 PCM。已从 AAR 中确认：包含 `dca`、`truehd`、`mlp`、`ac3`、`eac3`、`flac`、`opus` 解码器，minSdk 21。此版本中它的视频渲染器只是实验性占位，因此：
+- 软件视频解码（MPEG-2、VC-1、Hi10P 等）使用 `org.videolan.android:libvlc-all:3.6.5`：强制开启时使用；或在电视没有对应硬件解码器且开启了软件开关时，从同一位置自动切换。
+- 5.1/7.1 → 立体声：矩阵缩混，带对白增强、响度均衡与软限幅（`StereoDownmixProcessor`）。接收器支持时，直通会把原始码流发送给接收器。
+- 实时切换音轨与字幕；支持由手机推送的外挂字幕。
 
-## Cloudflare Preferred IP (with the AList toggle on)
+尚未在真实电视上验证：请运行编解码样片矩阵（PROJECT_SPEC §8.5）。
 
-AList / OpenList sources can be marked "Behind Cloudflare Proxy (Orange Cloud)"; Settings → Cloudflare Preferred IP
-then finds (or takes) a Cloudflare anycast IP for them. Same engine as the phone app (`silvra-core` `net/`): a custom
-OkHttp `Dns` for the marked hostnames only, ExoPlayer on that client, LibVLC through the local proxy. Nothing is loaded
-or tested until a server is marked or the screen is opened; Back stops a running scan.
+## Cloudflare 优选 IP（需开启 AList 开关）
 
-## Remote receiver (PROTOCOL.md §2)
+AList / OpenList 媒体源可标记为「位于 Cloudflare 代理之后（橙色云朵）」；随后在设置 → Cloudflare 优选 IP 中为它们查找（或手动指定）Cloudflare 任播 IP。与手机应用使用相同的引擎（`silvra-core` 的 `net/`）：自定义的 OkHttp `Dns` 只作用于被标记的域名，ExoPlayer 使用同一客户端，LibVLC 经由本地代理。在标记服务器或打开该页面之前不会加载或测试任何内容；按返回键会停止正在进行的测试。
 
-`_silvra-remote._tcp` with TXT records (`proto`, `app`, `ver`, `id`, `ws`), HTTP `POST /jsonrpc` and WebSocket
-`/jsonrpc/ws` on port 47800 (47801–47809 if busy), 6-digit pairing, local-network clients only. Foreground service of
-type `connectedDevice`. To let the phone start playback while Silvra TV is in the background, grant "Display over
-other apps"; on TVs without that screen run once:
+## 遥控接收端（PROTOCOL.md §2）
+
+`_silvra-remote._tcp`，带 TXT 记录（`proto`、`app`、`ver`、`id`、`ws`），HTTP `POST /jsonrpc` 与 WebSocket `/jsonrpc/ws`，端口 47800（被占用时依次尝试 47801–47809），6 位配对码，仅接受局域网客户端。前台服务类型为 `connectedDevice`。若希望手机在银映 TV 处于后台时也能开始播放，请授予「显示在其他应用上层」权限；没有该设置页面的电视可执行一次：
 
 ```powershell
 adb shell appops set xyz.sam1112220.silvra.tv SYSTEM_ALERT_WINDOW allow
 ```
 
-## Build
+## 构建
 
-Requirements: JDK 17, Android SDK platform 34 (`local.properties` with `sdk.dir=…`, or `ANDROID_HOME`).
+环境要求：JDK 17、Android SDK platform 34（在 `local.properties` 中设置 `sdk.dir=…`，或设置 `ANDROID_HOME`）。
 
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-17"
 .\gradlew.bat :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
 ```
 
-Output: `app/build/outputs/apk/release/Silvra-TV-Modern-v<version>-release.apk`.
+输出：`app/build/outputs/apk/release/Silvra-TV-Modern-v<版本号>-release.apk`。
 
-## Signing
+## 签名
 
-Updates install only over an app signed with the same key. Release builds read `keystore.properties`
-(gitignored; copy [`keystore.properties.example`](keystore.properties.example)) and use the keystore it points to.
-Keep the `.jks` file and its password outside the repository and backed up: losing them means users must uninstall
-before they can install a new build. Without `keystore.properties`, release builds fall back to the local debug key so a
-fresh clone still builds (such APKs cannot update a released app).
+只有使用相同密钥签名的安装包才能覆盖安装更新。发布构建会读取 `keystore.properties`（已被 git 忽略；可复制 [`keystore.properties.example`](keystore.properties.example)），并使用其中指定的密钥库。请把 `.jks` 文件及其密码保存在仓库之外并做好备份：一旦丢失，用户必须先卸载才能安装新版本。没有 `keystore.properties` 时，发布构建会退回使用本机调试密钥，因此新克隆的仓库也能直接构建（但这样的安装包无法更新已发布的应用）。
 
-## In-app updates (GitHub Releases)
+## 应用内更新（GitHub Releases）
 
-Settings → **检查更新** shows the installed version (`当前版本: vX.Y.Z`) and checks this repository's latest release;
-the app also checks silently once per session at start-up. When `tag_name` is newer than the installed
-`versionName`, it offers **立即更新** / **稍后再说**, downloads the `.apk` asset with live progress
-(`正在下载更新... XX%`), checks that it is a complete APK of this app with a higher `versionCode`, and opens the
-system installer (FileProvider `content://` URI; on Android 8+ it first opens "install unknown apps" for this app). Every dialog is fully usable with the D-pad.
+设置 → **检查更新** 会显示已安装的版本（`当前版本: vX.Y.Z`），并检查本仓库的最新发布版本；应用每次启动后也会静默检查一次。当 `tag_name` 比已安装的 `versionName` 新时，会提示 **立即更新** / **稍后再说**，实时显示下载进度（`正在下载更新... XX%`）下载 `.apk` 附件，确认它是本应用完整且 `versionCode` 更高的安装包，然后打开系统安装程序（通过 FileProvider 的 `content://` URI；Android 8 以上会先打开本应用的「安装未知应用」设置）。所有对话框都可完全用遥控器方向键操作。
 
-The source is set in [`app/src/main/java/xyz/sam1112220/silvra/tv/UpdateConfig.kt`](app/src/main/java/xyz/sam1112220/silvra/tv/UpdateConfig.kt): `GITHUB_OWNER`, `GITHUB_REPO`, and optional `API_MIRROR` /
-`DOWNLOAD_MIRROR` prefixes for networks that cannot reach GitHub directly. The repository must stay **public** so the
-API works without a token.
+更新来源在 [`app/src/main/java/xyz/sam1112220/silvra/tv/UpdateConfig.kt`](app/src/main/java/xyz/sam1112220/silvra/tv/UpdateConfig.kt) 中设置：`GITHUB_OWNER`、`GITHUB_REPO`，以及供无法直连 GitHub 的网络使用的可选前缀 `API_MIRROR` / `DOWNLOAD_MIRROR`。仓库必须保持**公开**，才能在不使用令牌的情况下调用 API。
 
-### Publishing a release
+### 发布新版本
 
-1. Bump `appVersionName` **and** `appVersionCode` at the top of `app/build.gradle.kts` (Android only installs a
-   higher `versionCode`; the updater compares the tag with `versionName`).
-2. Build with the release key (see *Signing*): `.\gradlew.bat assembleRelease`.
-3. Create the release with the APK as an asset; the tag must be `v` + `versionName`:
+1. 同时提高 `app/build.gradle.kts` 顶部的 `appVersionName` **和** `appVersionCode`（Android 只会安装 `versionCode` 更高的版本；更新程序用标签与 `versionName` 比较）。
+2. 使用发布密钥构建（见「签名」）：`.\gradlew.bat assembleRelease`。
+3. 创建发布版本并附上安装包；标签必须是 `v` + `versionName`：
 
 ```powershell
-gh release create v1.0.0 "app/build/outputs/apk/release/Silvra-TV-Modern-v1.0.0-release.apk" --repo Sam11112222/Silvra-TV --title "v1.0.0" --notes "What changed"
+gh release create v1.0.1 "app/build/outputs/apk/release/Silvra-TV-Modern-v1.0.1-release.apk" --repo Sam11112222/Silvra-TV --title "v1.0.1" --notes "更新内容"
 ```
 
-The release notes become the **更新日志** shown in the app. Drafts and pre-releases are ignored by the updater.
+发布说明会作为应用中显示的 **更新日志**。草稿和预发布版本会被更新程序忽略。
 
-## Install on a device
+## 安装到设备
 
 ```powershell
-adb connect <device-ip>:5555
+adb connect <设备IP>:5555
 adb install -r "Silvra-TV-Modern-v1.0.0-release.apk"
 ```
 
-## Related repositories
+## 相关仓库
 
-- [Silvra](https://github.com/Sam11112222/Silvra) — phone app (Android 9+): library manager, poster backfill, TV remote.
-- [Silvra-TV](https://github.com/Sam11112222/Silvra-TV) — Android TV app (Android 9+).
-- [Silvra-TV-Legacy](https://github.com/Sam11112222/Silvra-TV-Legacy) — Android TV app for Android 4.4+.
+- [Silvra](https://github.com/Sam11112222/Silvra) — 手机应用（Android 9+）：媒体库管理、海报补全、电视遥控。
+- [Silvra-TV](https://github.com/Sam11112222/Silvra-TV) — Android TV 应用（Android 9+）。
+- [Silvra-TV-Legacy](https://github.com/Sam11112222/Silvra-TV-Legacy) — 适用于 Android 4.4+ 的 Android TV 应用。
 
-Suite contracts: [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) and [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+整套应用的规格说明（英文）：[`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) 与 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Downloaded update APKs, handed to the system installer through FileProvider (content:// URI). -->
+<paths>
+    <external-cache-path name="updates" path="updates/" />
+    <cache-path name="updates_internal" path="updates/" />
+</paths>

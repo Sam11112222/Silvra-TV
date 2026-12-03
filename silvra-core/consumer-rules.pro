@@ -1,0 +1,12 @@
+# Libraries that load classes reflectively or through JNI.
+-keep class jcifs.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class org.videolan.** { *; }
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keep class fi.iki.elonen.** { *; }
+-dontwarn jcifs.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn javax.servlet.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**

@@ -1,0 +1,2 @@
+-dontobfuscate
+-keep class xyz.sam1112220.silvra.** { *; }

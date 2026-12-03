@@ -1,0 +1,37 @@
+# Gradle / Android Studio
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+captures/
+.DS_Store
+Thumbs.db
+
+# Machine-specific configuration (SDK path)
+local.properties
+
+# Release signing: keys and passwords never go into git (see keystore.properties.example)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+
+# Other secrets
+.env
+*.env
+secrets.properties
+
+# Build outputs are published as GitHub Release assets, not committed
+*.apk
+*.aab
+*.ap_
+*.idsig
+output-metadata.json
+
+# Local AI-squad scratch files
+.ai-team/

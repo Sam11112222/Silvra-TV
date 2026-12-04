@@ -36,6 +36,9 @@ data class PlayEntry(
  * Runs one engine for a player screen: resolves addresses, picks Media3 (hardware video, FFmpeg audio per option) or
  * LibVLC (software video), switches to LibVLC at the same position when the hardware cannot decode the video (if
  * allowed), and loads external subtitles off the main thread. Main thread only.
+ *
+ * [accelThreads] > 0 turns on 多线程下载加速 for online http(s) links: they play through the loopback proxy, which fetches
+ * them over that many connections ([MultiRangeFetcher]). 0 = off: the proxy is not involved at all.
  */
 class PlayerController(
     private val context: Context,
@@ -44,6 +47,7 @@ class PlayerController(
     private val forceSoftware: Boolean,
     private val userAgent: String,
     private val host: Host,
+    private val accelThreads: Int = 0,
 ) {
     interface Host {
         val container: FrameLayout
@@ -58,6 +62,8 @@ class PlayerController(
     private val io = Executors.newSingleThreadExecutor()
     var engine: PlaybackEngine? = null
         private set
+    /** Accelerated proxy address this player streams from (its window is released on the next video and on release). */
+    @Volatile private var accelUrl: String? = null
     var entry: PlayEntry? = null
         private set
     var ready = false
@@ -109,6 +115,7 @@ class PlayerController(
         fellBack = false
         loaded.clear()
         engine?.release()
+        stopAccel()
         if (io.isShutdown) return
         io.execute {
             val resolved = try { resolve(e) } catch (t: Throwable) { main.post { host.onFailed(Errors.detail(t), false) }; return@execute }
@@ -141,9 +148,26 @@ class PlayerController(
                 if (ctx == null && Sources.sourceIdOf(u) == null) throw IllegalStateException("SMB share not configured")
                 localProxy(context, userAgent).urlFor(u, emptyMap(), ctx)
             }
-            u.startsWith("alist://") -> (Sources.forUrl(u) as AListVfs).playUrl(u)
-            else -> u
+            u.startsWith("alist://") -> (Sources.forUrl(u) as AListVfs).playUrl(u).let { play -> accelerated(u, play, emptyMap()) ?: play }
+            else -> accelerated(u, u, e.headers) ?: u
         }
+    }
+
+    /**
+     * 多线程下载加速: the loopback address that fetches [direct] (for library URL [key]) over [accelThreads] connections, or
+     * null to play it directly (off, not an online http(s) link, or the server cannot serve ranges). Network I/O.
+     */
+    private fun accelerated(key: String, direct: String, headers: Map<String, String>): String? {
+        if (accelThreads <= 0 || !Accelerator.eligible(direct)) return null
+        val proxy = try { localProxy(context, userAgent) } catch (t: Throwable) { return null }
+        if (!proxy.probeAccel(key, direct, headers)) return null
+        return proxy.urlFor(key, headers, accelThreads = accelThreads, resolved = direct.takeIf { key != direct }).also { accelUrl = it }
+    }
+
+    private fun stopAccel() {
+        val url = accelUrl ?: return
+        accelUrl = null
+        proxy?.stopAccel(url)
     }
 
     private fun loadSubtitles(e: PlayEntry) {
@@ -169,6 +193,7 @@ class PlayerController(
     fun release() {
         engine?.release()
         engine = null
+        stopAccel()
         io.shutdownNow()
         main.removeCallbacksAndMessages(null)
     }

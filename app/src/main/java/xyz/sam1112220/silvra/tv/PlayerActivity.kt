@@ -129,7 +129,7 @@ class PlayerActivity : ComponentActivity(), PlayerController.Host, RemotePlayer 
         controller = PlayerController(this,
             EngineOptions(ffmpegAudio = Features.isOn(this, Features.FFMPEG_AUDIO), passthrough = Features.isOn(this, Features.PASSTHROUGH)),
             softwareAllowed = Features.softwareAllowed(this), forceSoftware = Features.isOn(this, Features.SOFTWARE_VIDEO),
-            userAgent = Library.userAgent, host = this)
+            userAgent = Library.userAgent, host = this, accelThreads = Features.accelThreadCount(this))
         setContent { SilvraTheme { PlayerUi() } }
         RemoteBridge.attach(this)
         if (!load(intent.getBooleanExtra(EXTRA_REMOTE, false))) { finish(); return }

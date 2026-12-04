@@ -24,12 +24,13 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Tiny HTTP server with byte-range support that streams library files to a player: SMB files (no copy to the device),
  * AList files (its /d/ link resolved once and refreshed once on 401/403) and plain http(s) with extra headers.
+ * Targets opened with a thread count use the 多线程下载加速 engine ([MultiRangeFetcher]): several connections per video.
  * Bound to 127.0.0.1 for the local players, or to the LAN by the phone app to hand SMB streams to a TV
  * (then only private-network clients are served).
  */
 class StreamProxy(private val http: OkHttpClient, private val userAgent: String, lan: Boolean) {
 
-    private class Target(val url: String, val headers: Map<String, String>, val smb: CIFSContext?) {
+    private class Target(val url: String, val headers: Map<String, String>, val smb: CIFSContext?, val accelThreads: Int = 0) {
         @Volatile var resolved: String? = null
     }
 
@@ -41,6 +42,7 @@ class StreamProxy(private val http: OkHttpClient, private val userAgent: String,
     private val next = AtomicInteger(1)
     private val pushed = LinkedList<String>()
     private val lanOnly = lan
+    private val accel by lazy { MultiRangeFetcher(http, userAgent) }
 
     val port: Int get() = server.localPort
 
@@ -48,13 +50,20 @@ class StreamProxy(private val http: OkHttpClient, private val userAgent: String,
         Thread({ acceptLoop() }, "stream-proxy-accept").apply { isDaemon = true }.start()
     }
 
-    /** URL that streams {@code url} (smb://, alist:// or http(s)://), optionally with headers / explicit SMB credentials. */
-    fun urlFor(url: String, headers: Map<String, String> = emptyMap(), smb: CIFSContext? = null, host: String = "127.0.0.1"): String {
-        val token = if (headers.isEmpty() && smb == null) {
+    /**
+     * URL that streams {@code url} (smb://, alist:// or http(s)://), optionally with headers / explicit SMB credentials.
+     * [accelThreads] > 0 fetches it over that many connections ([probeAccel] must have said yes); [resolved] is an
+     * already signed AList link.
+     */
+    fun urlFor(
+        url: String, headers: Map<String, String> = emptyMap(), smb: CIFSContext? = null, host: String = "127.0.0.1",
+        accelThreads: Int = 0, resolved: String? = null,
+    ): String {
+        val token = if (headers.isEmpty() && smb == null && accelThreads <= 0) {
             byUrl.getOrPut(url) { next.getAndIncrement().toString().also { tokens[it] = Target(url, headers, null) } }
         } else {
             next.getAndIncrement().toString().also { t ->
-                tokens[t] = Target(url, headers, smb)
+                tokens[t] = Target(url, headers, smb, accelThreads).also { it.resolved = resolved }
                 synchronized(pushed) {
                     pushed.addLast(t)
                     while (pushed.size > 8) tokens.remove(pushed.removeFirst())
@@ -65,8 +74,26 @@ class StreamProxy(private val http: OkHttpClient, private val userAgent: String,
         return "http://$host:$port/v/$token/" + URLEncoder.encode(name, "UTF-8").replace("+", "%20")
     }
 
+    /**
+     * 多线程下载加速 pre-check for [key] (the library URL) played from [direct]: true when the server answers ranges with a
+     * length and the file is video-sized. Network I/O: call off the main thread.
+     */
+    fun probeAccel(key: String, direct: String, headers: Map<String, String>): Boolean = accel.probe(key, direct, headers)
+
+    /**
+     * The player of [localUrl] (an accelerated address from [urlFor]) closed or moved on: its download window is
+     * cancelled and its buffer freed as soon as its connection is quiet. Returns at once.
+     */
+    fun stopAccel(localUrl: String) {
+        val token = localUrl.substringAfter("/v/", "").substringBefore('/')
+        if (token.isEmpty()) return
+        val key = tokens[token]?.url
+        try { pool.execute { accel.release(token, key) } } catch (e: java.util.concurrent.RejectedExecutionException) { }
+    }
+
     fun close() {
         try { server.close() } catch (t: Throwable) { }
+        try { accel.cancelAll() } catch (t: Throwable) { }
         pool.shutdownNow()
     }
 
@@ -99,9 +126,9 @@ class StreamProxy(private val http: OkHttpClient, private val userAgent: String,
             if (parts.size < 2) return send(out, "400 Bad Request")
             val head = parts[0].equals("HEAD", true)
             val path = parts[1]
-            val target = if (path.startsWith("/v/")) tokens[path.substring(3).substringBefore('/')] else null
-            if (target == null) return send(out, "404 Not Found")
-            if (target.url.startsWith("smb://", true)) serveSmb(out, target, range, head) else relay(out, target, range, head)
+            val token = if (path.startsWith("/v/")) path.substring(3).substringBefore('/') else ""
+            val target = tokens[token] ?: return send(out, "404 Not Found")
+            if (target.url.startsWith("smb://", true)) serveSmb(out, target, range, head) else relay(out, token, target, range, head)
         } catch (e: SocketException) {
             // player closed the connection (seek or stop)
         } catch (t: Throwable) {
@@ -148,9 +175,16 @@ class StreamProxy(private val http: OkHttpClient, private val userAgent: String,
         out.flush()
     }
 
-    private fun relay(out: OutputStream, t: Target, range: String?, head: Boolean) {
+    private fun relay(out: OutputStream, token: String, t: Target, range: String?, head: Boolean) {
         val alist = t.url.startsWith("alist://")
         if (alist && t.resolved == null) t.resolved = (Sources.forUrl(t.url) as AListVfs).playUrl(t.url)
+        if (t.accelThreads > 0) {
+            val refresh: (() -> String)? = if (!alist) null else {
+                { (Sources.forUrl(t.url) as AListVfs).playUrl(t.url).also { t.resolved = it } }
+            }
+            val direct = if (alist) t.resolved!! else t.url
+            if (accel.serve(out, token, t.url, direct, t.headers, range, head, contentType(t.url), t.accelThreads, refresh)) return
+        }
         var r = http.newCall(request(if (alist) t.resolved!! else t.url, t, range)).execute()
         if (alist && (r.code == 401 || r.code == 403)) {
             r.close()

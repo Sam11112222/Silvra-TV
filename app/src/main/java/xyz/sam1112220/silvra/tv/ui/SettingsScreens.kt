@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import xyz.sam1112220.silvra.core.Silvra
 import xyz.sam1112220.silvra.core.model.SourceConfig
+import xyz.sam1112220.silvra.core.player.Accelerator
 import xyz.sam1112220.silvra.core.vfs.SmbVfs
 import xyz.sam1112220.silvra.core.net.CloudflareIp
 import xyz.sam1112220.silvra.core.net.IpLiteral
@@ -248,6 +250,32 @@ fun SettingsScreen(openCloudflare: () -> Unit) {
                 ToggleRow(stringResource(R.string.toggle_swvideo), on(Features.SOFTWARE_VIDEO), { flip(Features.SOFTWARE_VIDEO, it) })
                 ToggleRow(stringResource(R.string.toggle_passthrough), on(Features.PASSTHROUGH), { flip(Features.PASSTHROUGH, it) })
                 Note(stringResource(R.string.toggle_engine_note), Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+            }
+        }
+        item(key = "accel") {
+            GlassSection(stringResource(R.string.accel_title)) {
+                val accelOn = on(Features.ACCEL)
+                ToggleRow(stringResource(R.string.accel_switch), accelOn, { flip(Features.ACCEL, it) }, stringResource(R.string.accel_switch_note))
+                if (accelOn) {
+                    val threads = remember(version) { Features.accelThreads(c) }
+                    val plan = remember(threads) { Accelerator.plan(threads, Accelerator.memoryCap()) }
+                    TvNumberStepper(
+                        label = stringResource(R.string.accel_threads),
+                        value = threads,
+                        range = Accelerator.MIN_THREADS..Accelerator.MAX_THREADS,
+                        format = { c.getString(R.string.accel_threads_value, it) },
+                        onChange = { Features.setAccelThreads(c, it); version++ },
+                        detail = stringResource(R.string.accel_plan, plan.chunkBytes shr 20, plan.parallel, (plan.windowBytes shr 20).toInt()),
+                    )
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.accel_presets), style = MaterialTheme.typography.labelMedium, color = Mist)
+                        Accelerator.PRESETS.forEach { n ->
+                            ChoicePill(n.toString(), threads == n) { Features.setAccelThreads(c, n); version++ }
+                        }
+                    }
+                }
+                Note(stringResource(R.string.accel_note), Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             }
         }
         // Only meaningful for AList / OpenList, so it appears with the AList toggle (default off: nothing shown or loaded).

@@ -36,6 +36,8 @@ object Features {
     const val FFMPEG_AUDIO = "ffmpeg_audio"
     const val SOFTWARE_VIDEO = "software_video"
     const val PASSTHROUGH = "passthrough"
+    /** 多线程下载加速 for online http(s) videos (off by default). */
+    const val ACCEL = "accel"
 
     private fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("features", Context.MODE_PRIVATE)
     fun isOn(c: Context, key: String) = try { prefs(c).getBoolean(key, false) } catch (t: Throwable) { false }
@@ -43,6 +45,18 @@ object Features {
 
     /** The LibVLC software engine may be used (forced, or as fallback for video the hardware cannot decode). */
     fun softwareAllowed(c: Context) = isOn(c, FFMPEG_AUDIO) || isOn(c, SOFTWARE_VIDEO)
+
+    /** 并发线程数 (1-64) used while [ACCEL] is on. */
+    fun accelThreads(c: Context): Int = try {
+        prefs(c).getInt("accel_threads", xyz.sam1112220.silvra.core.player.Accelerator.DEFAULT_THREADS)
+    } catch (t: Throwable) { xyz.sam1112220.silvra.core.player.Accelerator.DEFAULT_THREADS }
+        .coerceIn(xyz.sam1112220.silvra.core.player.Accelerator.MIN_THREADS, xyz.sam1112220.silvra.core.player.Accelerator.MAX_THREADS)
+
+    fun setAccelThreads(c: Context, n: Int) = prefs(c).edit()
+        .putInt("accel_threads", n.coerceIn(xyz.sam1112220.silvra.core.player.Accelerator.MIN_THREADS, xyz.sam1112220.silvra.core.player.Accelerator.MAX_THREADS)).apply()
+
+    /** Connections for the player: 0 when acceleration is off (the loopback proxy is then bypassed entirely). */
+    fun accelThreadCount(c: Context): Int = if (isOn(c, ACCEL)) accelThreads(c) else 0
 
     fun tmdbKey(c: Context): String = prefs(c).getString("tmdb_key", "").orEmpty()
     fun setTmdbKey(c: Context, k: String) = prefs(c).edit().putString("tmdb_key", k.trim()).apply()

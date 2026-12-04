@@ -25,7 +25,7 @@ updater). The same module lives in the Silvra repository too; keep the two copie
 ## Toggles (all OFF after installing)
 
 Poster API (text info only) · Read directory config · AList server · Phone remote control · FFmpeg software audio
-decoding · Forced software video decoding · Audio passthrough. A toggle that is off starts nothing: no remote server,
+decoding · Forced software video decoding · Audio passthrough · Multi-threaded download acceleration. A toggle that is off starts nothing: no remote server,
 mDNS or foreground service, no AList client, no TMDB calls, no FFmpeg extension classes, no LibVLC native libraries.
 
 ## Playback
@@ -41,6 +41,16 @@ mDNS or foreground service, no AList client, no TMDB calls, no FFmpeg extension 
 - Live audio and subtitle switching; external subtitles pushed from the phone.
 
 Not yet verified on a real TV: run the codec sample matrix (PROJECT_SPEC §8.5).
+
+## Multi-threaded download acceleration (Settings → Multi-threaded playback acceleration)
+
+When on, online HTTP/HTTPS videos (AList `/d/` links, direct links pushed from the phone) play through a local
+127.0.0.1 proxy that fetches them over 1–64 independent HTTP/1.1 connections and hands the chunks to the player in
+order. A `Range: bytes=0-0` probe comes first (no range support: direct playback); read-ahead is capped at 32–64 MB;
+seeks cancel the old requests; 429 / 503 / timeouts back off exponentially. Set the thread count with the remote:
+select "Concurrent threads", press OK, change it with ◀ ▶, then OK or Back; or pick a preset (2 / 4 / 8 / 12 / 16 /
+32). Only online HTTP/HTTPS links are affected (SMB is skipped); very high thread counts can load the server or
+trigger rate limiting. When off, the proxy is not used at all.
 
 ## Cloudflare Preferred IP (with the AList toggle on)
 

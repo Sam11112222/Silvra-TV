@@ -206,4 +206,14 @@
     <string name="input_filled_saved">已填入并保存</string>
     <string name="input_filled">已填入</string>
     <string name="input_no_focus">请先将光标移动到输入框</string>
+    <string name="accel_title">多线程播放加速</string>
+    <string name="accel_switch">多线程下载加速</string>
+    <string name="accel_switch_note">像下载工具一样，用多个连接同时分段拉取在线视频</string>
+    <string name="accel_threads">并发线程数</string>
+    <string name="accel_threads_value">%1$d 线程</string>
+    <string name="accel_presets">常用</string>
+    <string name="accel_plan">%1$d MB 分块 · %2$d 个连接 · 预读缓冲最多 %3$d MB</string>
+    <string name="accel_note">仅对 HTTP/HTTPS 在线直链生效（SMB 自动跳过）；线程数过高可能增加服务器负载或触发限流，请按需调节。</string>
+    <string name="stepper_press_ok">按确认键调整</string>
+    <string name="stepper_adjusting">◀ ▶ 调整 · 按确认键或返回键完成</string>
 </resources>
